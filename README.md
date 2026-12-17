@@ -1,8 +1,11 @@
-# TPG Simulator — Threshold Protocol Game
+# Intro
+Hello! My name is Kevan and this is my repository for the coding parts of my research conducted over the summer of 2026. This research was sponsored by the NSA and conducted through the University of Alabama at Huntsville, and primarily focuses on the Threshold Protocol Game (TPG), a game in graph theory that simulates social behaviors through undirected graphs.
 
-An interactive simulator for the Threshold Protocol Game (TPG): draw a graph, choose which nodes start in state **B** and a threshold **q**, then step through the dynamics and watch the network settle.
+# TPG Simulator
 
-**▶ [Try the live demo](https://YOUR-USERNAME.github.io/YOUR-REPO/)** — no install needed. The simulation (`tpg.py`) runs as Python in your browser.
+Linked below is a demonstration on how the game works!
+
+**[Try a live demo](https://KevanWang05.github.io/GraphTheory-Summer26/)** — no install needed. The simulation (`tpg.py`) runs as Python in your browser.
 
 <!-- Add a screenshot or GIF here, e.g.  ![TPG Simulator](docs/screenshot.png)  -->
 
