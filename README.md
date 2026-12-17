@@ -16,11 +16,6 @@ The TPG operates on a network of nodes. Every node is in state **A** or state **
 
 I like to think of the nodes as college students making up a university, and edges representing connections between the people. Then in this analogy, states **A** and **B** could represent some kinds of social behavior, such as whether or not the person drinks. Then as time goes on, people influence their friends and eventually there's some end-state behavior. 
 
-# Details on the simulator
- - The comparison uses exact rational arithmetic (`fractions.Fraction`), so thresholds like `1/3` are handled without floating-point error. 
- - The simulator stops automatically when it reaches a **fixed point** (nothing changes) or a **2-period cycle** (the system flips between two configurations).
- - It is conjectured by Dr. Fedrigo and Dr. Zhang (my project mentor) in their paper, *End Behavior of the Threshold Protocol Game on Complete and Bipartite Graphs (2024)* that no other end behavior than **fixed point** (1-period cycle) or a **2-period cycle** exist
-
 ## How to use it
 In the demo, the left panel is the graph builder and the right panel runs the simulation.
 
