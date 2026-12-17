@@ -5,7 +5,7 @@ Hello! My name is Kevan and this is my repository for the coding parts of my res
 
 Linked below is a demonstration on how the game works!
 
-**[Try a live demo](https://KevanWang05.github.io/GraphTheory-Summer26/tpg_demo_app/)** — no install needed. The simulation (`tpg.py`) runs as Python in your browser.
+**[Try a live demo](https://KevanWang05.github.io/GraphTheory-Summer26/tpg_demo_app/docs/)** — no install needed. The simulation (`tpg.py`) runs as Python in your browser.
 
 <!-- Add a screenshot or GIF here, e.g.  ![TPG Simulator](docs/screenshot.png)  -->
 
