@@ -1,38 +1,9 @@
-# TPG Simulator — Threshold Protocol Game
+## Details on the simulator
+ - The comparison uses exact rational arithmetic (`fractions.Fraction`), so thresholds like `1/3` are handled without floating-point error. 
+ - The simulator stops automatically when it reaches a **fixed point** (nothing changes) or a **2-period cycle** (the system flips between two configurations).
+ - It is conjectured by Dr. Fedrigo and Dr. Zhang (my project mentor) in their paper, *End Behavior of the Threshold Protocol Game on Complete and Bipartite Graphs (2024)* that no other end behavior than **fixed point** (1-period cycle) or a **2-period cycle** exist
 
-An interactive simulator for the Threshold Protocol Game (TPG): draw a graph, choose which nodes start in state **B** and a threshold **q**, then step through the dynamics and watch the network settle.
-
-**▶ [Try the live demo](https://YOUR-USERNAME.github.io/YOUR-REPO/)** — no install needed. The simulation (`tpg.py`) runs as Python in your browser.
-
-<!-- Add a screenshot or GIF here, e.g.  ![TPG Simulator](docs/screenshot.png)  -->
-
-## The game
-
-Every node is in state **A** or state **B**. All nodes update at the same time each turn:
-
-- A node looks at its neighbours. It becomes (or stays) **B** if the fraction of its neighbours in B is **at least q**; otherwise it becomes (or stays) **A**.
-- Equivalently, it is **A** when the fraction of A-neighbours is strictly greater than `p = 1 − q`.
-- A node with no neighbours never changes.
-
-The comparison uses exact rational arithmetic (`fractions.Fraction`), so thresholds like `1/3` are handled without floating-point error. The simulator stops automatically when it reaches a **fixed point** (nothing changes) or a **2-period cycle** (the system flips between two configurations).
-
-## How to use it
-
-In the demo, the left panel is the graph builder and the right panel runs the simulation.
-
-1. **Build a graph** with the tools on the left:
-   - **Cursor** – drag nodes around; click a node to add or remove its neighbours by ID
-   - **Node** – click the canvas to place nodes
-   - **Edge** – click two nodes to connect them
-   - **Path** – click repeatedly to lay down a chain of connected nodes (Esc to finish)
-   - **Set Initial B** – click nodes to toggle them between A (white) and B (black); you can also click the chips in the right panel
-2. **Set q** as a decimal (`0.5`) or a fraction (`1/3`).
-3. Click **Run simulation**, then **Step →** one turn at a time or **▶ Play** to animate. The speed slider controls the interval (100 ms – 2 s).
-4. Click **← Back to builder** to edit the graph and try again.
-
-White nodes are in state A; black nodes are in state B.
-
-## Run it locally
+## Running it locally
 
 **Flask version** (original app, Python runs on a local server):
 
@@ -95,3 +66,4 @@ tpg-app/
 |--------|------|------|-------------|
 | POST | `/init` | `nodes`, `edges`, `q`, `initial_b` | Build the graph and start a simulation. `q` may be a decimal or fraction string. |
 | POST | `/step` | – | Advance one turn. Returns node states, A/B counts, and `equilibrium` (`null`, `"fixed"` or `"cycle"`). |
+
