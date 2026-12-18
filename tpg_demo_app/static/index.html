@@ -281,7 +281,7 @@
 
   <div class="field">
     <label class="field-label">q value</label>
-    <input type="text" id="q-input" value="1/2" placeholder="e.g. 0.5 or 1/3" spellcheck="false"/>
+    <input type="text" id="q-input" value="1/3" placeholder="e.g. 0.5 or 1/3" spellcheck="false"/>
     <span class="field-hint">Decimals or fractions (e.g. 1/3, 2/5)</span>
     <span class="field-error" id="q-error"></span>
   </div>
@@ -645,9 +645,37 @@ function addEdge(from, to) {
   if (npActiveNode === from || npActiveNode === to) refreshNpChips();
 }
 
+// Node IDs are always exactly 0..n-1. After a delete, every surviving node with a higher ID
+// than a deleted one shifts down to close the gap (delete 3 and 5 from 0..9 and old 4→3,
+// 6→4, 7→5, 8→6, 9→7), and the next node you add gets ID n. Works for any number of
+// deleted nodes at once. Returns a Map(oldId → newId), or null if no survivor changed ID.
+function compactNodeIds() {
+  const nodes = visNodes.get().sort((a, b) => a.id - b.id);
+  const idMap = new Map(nodes.map((n, i) => [n.id, i]));
+  const changed = nodes.some((n, i) => n.id !== i);
+  if (changed) {
+    const pos = new Map(nodes.map(n => [n.id, network.getPosition(n.id)]));
+    const edges = visEdges.get();
+    initialBSet = new Set([...initialBSet].filter(id => idMap.has(id)).map(id => idMap.get(id)));
+    // IDs can't be edited in place, so rebuild the survivors under their new IDs at the same positions
+    visEdges.clear();
+    visNodes.clear();
+    visNodes.add(nodes.map((n, i) => ({ ...n, id: i, label: String(i), x: pos.get(n.id).x, y: pos.get(n.id).y, color: nodeColor(i) })));
+    visEdges.add(edges.map((e, i) => ({ id: i, from: idMap.get(e.from), to: idMap.get(e.to) })));
+    nextEdgeId = edges.length;
+  }
+  nextNodeId = nodes.length;
+  return changed ? idMap : null;
+}
+
 function deleteSelected() {
   if (simRunning) return;
   const sel = network.getSelection();
+  if (!sel.nodes.length && !sel.edges.length) return;
+  // Drop any half-finished edge/path so it can't point at a deleted or renumbered node
+  if (edgeFirst !== null) { visNodes.update({ id: edgeFirst, color: nodeColor(edgeFirst) }); edgeFirst = null; }
+  pathLast = null;
+  toolHint.textContent = HINTS[currentTool];
   // Delete selected edges
   if (sel.edges.length) visEdges.remove(sel.edges);
   // Delete selected nodes and all their connected edges
@@ -661,10 +689,14 @@ function deleteSelected() {
   }
   network.unselectAll();
   deleteBtn.disabled = true;
-  // Close panel if its node was deleted, otherwise refresh its chips
+  // Close the gaps in the numbering
+  const idMap = compactNodeIds();
+  // Keep the neighbour panel pointed at the same node (it may have a new ID), or close it if that node was deleted
   if (npActiveNode !== null) {
-    if (!visNodes.get(npActiveNode)) closeNeighborPanel();
-    else refreshNpChips();
+    const oldId = npActiveNode;
+    const newId = idMap ? idMap.get(oldId) : (visNodes.get(oldId) ? oldId : undefined);
+    if (newId === undefined) closeNeighborPanel();
+    else { npActiveNode = newId; npNodeLabel.textContent = `Node ${newId}`; refreshNpChips(); }
   }
   updateInfo(); refreshChips();
 }
@@ -745,7 +777,7 @@ qInput.addEventListener('input', () => {
   qError.textContent = ok ? '' : 'Enter a decimal (0.5) or fraction (1/3)';
 });
 
-initBtn.addEventListener('click', async () => {
+async function runSimulation() {
   const nodes = visNodes.get().map(n => n.id);
   const edges = visEdges.get().map(e => [e.from, e.to]);
   if (!nodes.length) { alert('Add at least one node first.'); return; }
@@ -776,10 +808,12 @@ initBtn.addEventListener('click', async () => {
   stepBtn.disabled = false; playBtn.disabled = false;
   eqBadge.className = 'eq-badge hidden';
   renderStates(data); updateStats(data);
-});
+}
+initBtn.addEventListener('click', runSimulation);
 
 resetBtn.addEventListener('click', () => {
   stopPlay(); simRunning = false;
+  toolHint.textContent = HINTS[currentTool];
   toolBtns.forEach(b => b.disabled = false);
   clearBtn.disabled = false; physicsToggleBtn.disabled = false;
   network.setOptions({ interaction: { dragNodes: currentTool === 'cursor' } });
@@ -833,9 +867,70 @@ function stopPlay() {
 playBtn.addEventListener('click', () => playing ? stopPlay() : startPlay());
 speedSlider.addEventListener('input', () => { if (playing) { stopPlay(); startPlay(); } });
 
+// ── Default example ────────────────────────────────────────
+// The page opens with this graph loaded so visitors can just press Play.
+// 30 nodes, 54 edges, max degree 4 (19 nodes have 4 neighbours), q = 1/3, and three
+// starting B nodes (7, 8, 12). Black spreads to every node, and along the way nodes
+// 7, 16 and 3 flip back from black to white. Found by random search; the positions are
+// only a starting layout (physics refines them).
+const DEFAULT_GRAPH = {
+  q: "1/3",
+  initialB: [7, 8, 12],
+  edges: [
+    [0,1], [0,17], [0,26], [0,29], [1,8], [1,20], [1,26], [2,8], [2,12],
+    [2,19], [2,27], [3,7], [3,9], [3,14], [3,15], [4,10], [4,23], [4,27],
+    [5,11], [5,13], [5,20], [6,19], [6,23], [6,25], [7,12], [7,16], [7,18],
+    [8,12], [9,23], [9,28], [10,18], [10,24], [11,22], [11,24], [11,27], [12,28],
+    [13,16], [13,19], [13,25], [14,17], [14,20], [14,26], [15,23], [15,27], [15,29],
+    [16,24], [18,21], [18,24], [19,22], [20,22], [21,26], [21,29], [22,29], [25,28],
+  ],
+  positions: [
+    [79,-197], [116,-119], [62,56], [93,-19], [-108,127], [-67,-7],
+    [39,187], [-20,9], [150,-16], [136,97], [-192,45], [-130,-17],
+    [108,63], [-67,130], [90,-129], [25,-12], [-131,77], [160,-202],
+    [-130,-68], [-5,83], [26,-90], [-83,-165], [-46,-55], [23,119],
+    [-199,-13], [1,220], [22,-198], [-54,50], [118,169], [-13,-128],
+  ],
+};
+const AUTO_START = true;   // true: open in simulation mode, ready to press Play. false: open in the graph builder.
+const EXAMPLE_HINT = 'Example loaded. Press ▶ Play to watch it spread, or ← Back to builder to make your own graph.';
+let defaultSignature = null;
+
+// A string that changes whenever the graph, the B set or q changes (used to avoid auto-starting over someone's edits).
+function graphSignature() {
+  const byNum = (a, b) => a - b;
+  return JSON.stringify([
+    visNodes.getIds().sort(byNum),
+    visEdges.get().map(e => [Math.min(e.from, e.to), Math.max(e.from, e.to)]).sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+    [...initialBSet].sort(byNum),
+    qInput.value.trim(),
+  ]);
+}
+
+function loadDefaultGraph() {
+  const g = DEFAULT_GRAPH;
+  g.initialB.forEach(id => initialBSet.add(id));
+  visNodes.add(g.positions.map(([x, y], id) => ({ id, label: String(id), x, y, color: nodeColor(id) })));
+  visEdges.add(g.edges.map(([from, to], i) => ({ id: i, from, to })));
+  nextNodeId = g.positions.length;
+  nextEdgeId = g.edges.length;
+  qInput.value = g.q;
+  defaultSignature = graphSignature();
+}
+
+// Start the example straight away, unless the visitor has already started changing the graph.
+function autoStartDefault() {
+  if (!AUTO_START || simRunning || graphSignature() !== defaultSignature) return;
+  runSimulation()
+    .then(() => { if (simRunning) toolHint.textContent = EXAMPLE_HINT; })
+    .catch(console.error);
+}
+
+loadDefaultGraph();
 buildNetwork();
 updateInfo();
 refreshChips();
+autoStartDefault();
 </script>
 </body>
 </html>
